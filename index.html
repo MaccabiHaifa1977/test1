@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Nine Men's Morris</title>
+    <style>
+        body { text-align: center; font-family: Arial, sans-serif; background-color: #f5deb3; }
+        .board { display: grid; grid-template-columns: repeat(7, 50px); gap: 10px; justify-content: center; background: url('wood_texture.jpg'); padding: 20px; border-radius: 10px; }
+        .cell { width: 50px; height: 50px; border: 1px solid black; text-align: center; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .cell.H { background-color: green; border-radius: 50%; }
+        .cell.C { background-color: red; border-radius: 50%; }
+    </style>
+</head>
+<body>
+    <h1>Nine Men's Morris - Human vs Computer</h1>
+    <div class="board" id="board"></div>
+    <p id="status">Your turn</p>
+    <script>
+        let board = Array(24).fill(null);
+        let player = 'H'; // Human
+
+        function renderBoard() {
+            let boardDiv = document.getElementById("board");
+            boardDiv.innerHTML = "";
+            board.forEach((cell, index) => {
+                let div = document.createElement("div");
+                div.className = "cell";
+                if (cell === 'H') div.classList.add('H');
+                if (cell === 'C') div.classList.add('C');
+                div.onclick = () => makeMove(index);
+                boardDiv.appendChild(div);
+            });
+        }
+
+        function makeMove(index) {
+            if (board[index] !== null || player !== 'H') return;
+            board[index] = 'H';
+            renderBoard();
+            document.getElementById("status").innerText = "Computer is thinking...";
+            fetch('/move', { method: 'POST', body: JSON.stringify({ board: board }), headers: { 'Content-Type': 'application/json' }})
+            .then(response => response.json())
+            .then(data => {
+                board = data.board;
+                player = 'H';
+                renderBoard();
+                document.getElementById("status").innerText = "Your turn";
+            });
+        }
+
+        renderBoard();
+    </script>
+</body>
+</html>
