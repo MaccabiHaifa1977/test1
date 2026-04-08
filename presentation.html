@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Light in the Shelters — Or B'Aretz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold:  #C9A84C;
+      --deep:  #1A2B4A;
+      --mid:   #2C4A7C;
+      --light: #EAF0FB;
+      --white: #FFFFFF;
+      --text:  #1A2B4A;
+      --muted: #5A6A8A;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0e1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .deck { position: relative; width: 960px; height: 540px; }
+    .slide {
+      position: absolute; inset: 0;
+      display: none; flex-direction: column;
+      border-radius: 12px; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .slide.active { display: flex; }
+
+    /* NAV */
+    .nav {
+      display: flex; align-items: center; justify-content: center;
+      gap: 20px; margin-top: 18px;
+    }
+    .nav button {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff; padding: 8px 22px; border-radius: 6px;
+      cursor: pointer; font-size: 14px; transition: background 0.2s;
+    }
+    .nav button:hover { background: rgba(255,255,255,0.22); }
+    .nav button:disabled { opacity: 0.3; cursor: default; }
+    #counter { color: rgba(255,255,255,0.6); font-size: 14px; min-width: 80px; text-align: center; }
+    .hint { color: rgba(255,255,255,0.3); font-size: 11px; margin-top: 8px; }
+
+    /* ── COVER ── */
+    .cover {
+      background: linear-gradient(150deg, #0a1628 0%, #1a3060 50%, #0a1628 100%);
+      align-items: center; justify-content: center; text-align: center; gap: 0;
+    }
+    .cover .heb { font-size: 48px; color: var(--gold); letter-spacing: 4px; font-weight: 700; line-height: 1; }
+    .cover .roman { font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 8px; text-transform: uppercase; margin: 4px 0 18px; }
+    .cover h1 { font-size: 30px; color: var(--white); font-weight: 300; letter-spacing: 1px; }
+    .cover .subtitle { font-size: 16px; color: var(--gold); margin-top: 6px; font-style: italic; }
+    .cover .divider { width: 60px; height: 2px; background: var(--gold); border-radius: 2px; margin: 18px auto; }
+    .cover .byline { font-size: 13px; color: rgba(255,255,255,0.45); }
+    .cover .stars { font-size: 20px; opacity: 0.3; margin-bottom: 16px; letter-spacing: 8px; }
+
+    /* ── STANDARD (sidebar) ── */
+    .std { background: var(--white); flex-direction: row; }
+    .std .sidebar {
+      width: 210px; min-width: 210px;
+      background: linear-gradient(160deg, var(--deep), var(--mid));
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 28px 18px; gap: 12px; text-align: center;
+    }
+    .std .sidebar .icon { font-size: 40px; }
+    .std .sidebar .num { font-size: 10px; color: rgba(255,255,255,0.3); letter-spacing: 3px; text-transform: uppercase; }
+    .std .sidebar h2 { font-size: 19px; color: var(--white); font-weight: 600; line-height: 1.3; }
+    .std .sidebar .bar { width: 28px; height: 2px; background: var(--gold); border-radius: 2px; }
+    .std .content { flex: 1; padding: 32px 36px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    .std .content p { font-size: 14.5px; color: var(--muted); line-height: 1.65; }
+    .std .content ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .std .content ul li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: var(--text); line-height: 1.5; }
+    .std .content ul li::before { content: '▸'; color: var(--gold); font-size: 11px; margin-top: 3px; flex-shrink: 0; }
+    .std .content .hl {
+      background: var(--light); border-left: 3px solid var(--gold);
+      padding: 11px 15px; border-radius: 0 6px 6px 0;
+      font-size: 14.5px; color: var(--text); line-height: 1.6; font-style: italic;
+    }
+
+    /* ── DARK SLIDE ── */
+    .dark {
+      background: linear-gradient(135deg, #0d1f3c 0%, #1e3a6e 100%);
+      flex-direction: column; padding: 44px 54px; justify-content: center; gap: 14px;
+    }
+    .dark .label { font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; }
+    .dark .bar { width: 44px; height: 2px; background: var(--gold); border-radius: 2px; }
+    .dark h2 { font-size: 28px; color: var(--white); font-weight: 700; line-height: 1.25; max-width: 700px; }
+    .dark p { font-size: 14.5px; color: rgba(255,255,255,0.68); line-height: 1.75; max-width: 720px; }
+    .dark ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .dark ul li { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; color: rgba(255,255,255,0.82); line-height: 1.5; }
+    .dark ul li .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-top: 6px; flex-shrink: 0; }
+
+    /* ── QUOTE ── */
+    .quote {
+      background: linear-gradient(160deg, #1a2b4a 0%, #0d3b6e 100%);
+      align-items: center; justify-content: center; text-align: center;
+      padding: 50px 80px; gap: 18px;
+    }
+    .quote .qmark { font-size: 90px; color: var(--gold); line-height: 0.4; opacity: 0.35; }
+    .quote blockquote { font-size: 20px; color: var(--white); font-style: italic; line-height: 1.7; font-weight: 300; max-width: 700px; }
+    .quote cite { font-size: 12px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
+
+    /* ── STORY SLIDE ── */
+    .story {
+      background: var(--white);
+      flex-direction: column;
+    }
+    .story .top {
+      background: linear-gradient(90deg, var(--deep), var(--mid));
+      padding: 16px 36px; display: flex; align-items: center; gap: 12px;
+    }
+    .story .top .icon { font-size: 26px; }
+    .story .top h2 { font-size: 20px; color: var(--white); font-weight: 600; }
+    .story .body {
+      flex: 1; padding: 22px 36px; display: flex; flex-direction: column;
+      gap: 10px; justify-content: center; overflow: hidden;
+    }
+    .story .body .quote-block {
+      border-left: 3px solid var(--gold); padding: 12px 16px;
+      background: var(--light); border-radius: 0 6px 6px 0;
+      font-style: italic; font-size: 14.5px; color: var(--text); line-height: 1.65;
+    }
+    .story .body p { font-size: 14.5px; color: var(--muted); line-height: 1.65; }
+    .story .body ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .story .body ul li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: var(--text); line-height: 1.5; }
+    .story .body ul li::before { content: '✦'; color: var(--gold); font-size: 10px; margin-top: 4px; flex-shrink: 0; }
+
+    /* ── TWO COL ── */
+    .twocol { background: var(--white); flex-direction: column; }
+    .twocol .top { background: linear-gradient(90deg, var(--deep), var(--mid)); padding: 17px 36px; display: flex; align-items: center; gap: 12px; }
+    .twocol .top .icon { font-size: 26px; }
+    .twocol .top h2 { font-size: 20px; color: var(--white); font-weight: 600; }
+    .twocol .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+    .col { padding: 22px 28px; display: flex; flex-direction: column; gap: 10px; }
+    .col:first-child { border-right: 1px solid #dde8f5; }
+    .col h3 { font-size: 13px; color: var(--mid); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .col ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .col ul li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text); line-height: 1.5; }
+    .col ul li::before { content: '▸'; color: var(--gold); font-size: 11px; margin-top: 3px; flex-shrink: 0; }
+
+    /* ── CTA CLOSE ── */
+    .cta {
+      background: linear-gradient(135deg, #0d1f3c 0%, #1a3a6a 50%, #0d1f3c 100%);
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 40px 60px; gap: 14px;
+    }
+    .cta .heb { font-size: 32px; color: var(--gold); letter-spacing: 4px; }
+    .cta h2 { font-size: 24px; color: var(--white); font-weight: 400; }
+    .cta p { font-size: 14px; color: rgba(255,255,255,0.62); max-width: 600px; line-height: 1.75; }
+    .cta .bar { width: 44px; height: 2px; background: var(--gold); border-radius: 2px; }
+    .cta .chips { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+    .chip { background: rgba(255,255,255,0.1); border: 1px solid rgba(201,168,76,0.4); color: var(--white); padding: 6px 15px; border-radius: 20px; font-size: 13px; }
+    .cta .contact { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- 1. COVER -->
+  <div class="slide cover active">
+    <div class="stars">✡ ✦ ✡ ✦ ✡</div>
+    <div class="heb">אוֹר בָּאָרֶץ</div>
+    <div class="roman">Or B'Aretz</div>
+    <h1>Light in the Shelters</h1>
+    <div class="subtitle">Ministry in Israel Since October 7</div>
+    <div class="divider"></div>
+    <div class="byline">Simon Sabbah · Or B'Aretz · Haifa, Israel</div>
+  </div>
+
+  <!-- 2. WHO WE ARE -->
+  <div class="slide std">
+    <div class="sidebar">
+      <div class="icon">🕎</div>
+      <div class="num">01</div>
+      <div class="bar"></div>
+      <h2>Who We Are</h2>
+    </div>
+    <div class="content">
+      <div class="hl">"Or B'Aretz" means <strong>Light in the Land</strong> — a Messianic nonprofit based in <strong>Haifa, Israel</strong>, serving believers and sharing the gospel across the country.</div>
+      <ul>
+        <li>A small, relationship-based team with 20+ years of roots in Israeli society</li>
+        <li>Supporting Messianic congregations and pastors throughout Israel</li>
+        <li>Combining <strong>practical service</strong> with <strong>spiritual outreach</strong></li>
+        <li>Connected to partners in Germany, Switzerland, and Europe (AGAPE, Campus für Christus)</li>
+        <li>Led by Simon Sabbah — family physician, teacher at the Technion, and ministry leader</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. OCTOBER 7 CHANGED EVERYTHING -->
+  <div class="slide dark">
+    <div class="label">October 7, 2023</div>
+    <div class="bar"></div>
+    <h2>The day life broke</h2>
+    <p>
+      "On October 7, life in Israel changed in a moment. The war did not remain in the south, or at the borders, or on the television screen. It spread into the atmosphere of the whole country."
+    </p>
+    <ul>
+      <li><div class="dot"></div>Sirens, shelters, sleepless nights — war entered homes, streets, and prayers</li>
+      <li><div class="dot"></div>From Haifa: missile strikes on the refinery, shopping centers, neighborhoods</li>
+      <li><div class="dot"></div>Fear became part of daily routine; families displaced; trauma spreading</li>
+      <li><div class="dot"></div>Yet: <em>"War breaks normal life, but it also reveals what kind of life remains."</em></li>
+    </ul>
+  </div>
+
+  <!-- 4. QUOTE -->
+  <div class="slide quote">
+    <div class="qmark">"</div>
+    <blockquote>
+      War does more than destroy buildings and routines.<br/>
+      It reveals what is already in the human heart.<br/>
+      It brings out fear, anger, and confusion —<br/>
+      but also kindness, courage, compassion, and faith.
+    </blockquote>
+    <cite>Simon Sabbah — Light in the Shelters</cite>
+  </div>
+
+  <!-- 5. WHAT WE DID -->
+  <div class="slide twocol">
+    <div class="top">
+      <div class="icon">🤲</div>
+      <h2>How Or B'Aretz Responded</h2>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>Practical Service</h3>
+        <ul>
+          <li>Delivering mattresses, blankets, and winter supplies to shelters and poor families</li>
+          <li>Setting up a dedicated corner for mothers and children in an underground shelter</li>
+          <li>Art workshops for women inside bomb shelters</li>
+          <li>Maker's Space — woodworking therapy for trauma recovery</li>
+          <li>Cooking and supplying food for soldiers near the Lebanese border</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Spiritual &amp; Pastoral</h3>
+        <ul>
+          <li>Visiting and encouraging <strong>believing soldiers</strong> at bases and the front</li>
+          <li>Strengthening pastors and congregations under war pressure</li>
+          <li>Driving to northern congregations (Kiryat Shmona, Yesod Ha-Ma'ala) to bring aid and fellowship</li>
+          <li>Sharing the gospel with soldiers, shelter residents, and searching hearts</li>
+          <li>Hosting Jewish and Arab believers together in worship on Mount Carmel</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. SHELTERS -->
+  <div class="slide story">
+    <div class="top">
+      <div class="icon">🏚️</div>
+      <h2>Inside the Shelters</h2>
+    </div>
+    <div class="body">
+      <p>Hundreds of people — families, elderly, children, those with psychiatric struggles — were sleeping in an underground parking lot beneath the Haifa Municipality.</p>
+      <div class="quote-block">
+        "I met a social worker. Her face carried the exhaustion of someone asked to manage more than any one person could handle. She said it felt impossible."
+      </div>
+      <ul>
+        <li>We created a separate corner for mothers and babies — a small pocket of peace underground</li>
+        <li>Children smiled. Mothers relaxed. The atmosphere changed.</li>
+        <li><em>"War steals ordinary blessings. Small acts of restoration protect the human soul."</em></li>
+        <li>Mercy says: you matter. A visit says: you are seen.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 7. NOF'S STORY -->
+  <div class="slide story">
+    <div class="top">
+      <div class="icon">✨</div>
+      <h2>Nof's Story — A Heart Found in Wartime</h2>
+    </div>
+    <div class="body">
+      <ul>
+        <li>Nof came from a Reform Jewish background — intelligent, searching, wounded by war. Relatives were murdered on Oct. 7.</li>
+        <li>She was drawn to believers not by argument — but by seeing <strong>peace she could not explain</strong></li>
+        <li>She read the entire Gospel of John in one night: <em>"It was amazing. I felt God was working in my life."</em></li>
+        <li>After months of tears, honest conversations, and Scripture — she said: <strong>"I am ready. I want to follow Yeshua."</strong></li>
+        <li>Her faith spread: her father attended a Messianic congregation. Her sister — a Reform rabbi — said: <em>"What you have with Yeshua is very real. I want to know more."</em></li>
+      </ul>
+      <div class="quote-block">She was baptized at our Congregation Day. Her family came. It was a public testimony that the Lord had taken a young woman shaped by grief and brought her into new life.</div>
+    </div>
+  </div>
+
+  <!-- 8. ITAMAR THE SOLDIER -->
+  <div class="slide story">
+    <div class="top">
+      <div class="icon">🎖️</div>
+      <h2>Itamar — A Soldier's Questions</h2>
+    </div>
+    <div class="body">
+      <p>Itamar, promoted to Major during the war, visited us in Haifa with his wife and daughters at Hanukkah. He lit the candles, said the prayer, and we sang together.</p>
+      <div class="quote-block">
+        "He came with questions about Yeshua. I could sense that God had prepared the ground in his heart before any words were spoken."
+      </div>
+      <ul>
+        <li>Simon showed him a modern Hebrew translation of the Tanakh</li>
+        <li>Itamar opened it and found the Torah portion from his Bar Mitzvah — he read it with joy and emotion</li>
+        <li><em>"War drives people toward deeper questions: What are we living for? Where is hope? Who is God?"</em></li>
+        <li>One honest question is often the beginning of a miracle</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 9. THE POOR -->
+  <div class="slide std">
+    <div class="sidebar">
+      <div class="icon">🧣</div>
+      <div class="num">09</div>
+      <div class="bar"></div>
+      <h2>The Poor in Wartime</h2>
+    </div>
+    <div class="content">
+      <p>War does not fall equally on everyone. The poor carry it with fewer reserves, less space, more dependence on systems already under pressure.</p>
+      <ul>
+        <li>Delivered winter supplies and blankets to needy families in Haifa — including Arab families</li>
+        <li>Supported immigrant families and those living close to the edge before the sirens</li>
+        <li>Met with municipal welfare coordinators as poverty spread faster than systems could respond</li>
+      </ul>
+      <div class="hl">
+        "A blanket can become a testimony. A delivery can become a conversation. Practical help can open a door to spiritual hope. The poor speak the truth most clearly: people do not live by slogans. They live by mercy."
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. THE NORTH -->
+  <div class="slide dark">
+    <div class="label">Driving North</div>
+    <div class="bar"></div>
+    <h2>Ministry at the Border</h2>
+    <p>
+      "The roads were unusually empty. Military trucks moved tanks toward the Lebanese border. Distance felt heavier. Movement felt more deliberate."
+    </p>
+    <ul>
+      <li><div class="dot"></div>Visited Ziv and Katya in Yesod Ha-Ma'ala — brought toys for children, gifts, prayer and fellowship</li>
+      <li><div class="dot"></div>Delivered mattresses and blankets to Pastor Yisrael's congregation in Kiryat Shmona</li>
+      <li><div class="dot"></div>Yisrael's son Yonatan cooked meals for soldiers — faith shown in food and presence</li>
+      <li><div class="dot"></div><em>"To arrive is already part of the ministry. Service is not only about need — it is about presence."</em></li>
+    </ul>
+  </div>
+
+  <!-- 11. QUOTE - MERCY -->
+  <div class="slide quote">
+    <div class="qmark">"</div>
+    <blockquote>
+      Mercy is a form of resistance.<br/>
+      It resists fear by moving toward people instead of away.<br/>
+      It resists despair by acting even when the need is too large to solve.<br/>
+      It resists dehumanization by treating people as image-bearers of God<br/>
+      when war has reduced them to problems and statistics.
+    </blockquote>
+    <cite>Simon Sabbah — Light in the Shelters</cite>
+  </div>
+
+  <!-- 12. HOW YOU CAN PARTNER -->
+  <div class="slide twocol">
+    <div class="top">
+      <div class="icon">🤝</div>
+      <h2>How You Can Stand With Or B'Aretz</h2>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>Pray</h3>
+        <ul>
+          <li>For the peace of Jerusalem and healing for the people of Israel</li>
+          <li>For open hearts — soldiers, shelter residents, searching souls like Nof</li>
+          <li>For our small team — strength, protection, wisdom under pressure</li>
+          <li>For pastors in Haifa, the north, and across Israel carrying impossible loads</li>
+          <li>For unity between Jewish and Arab believers</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Give &amp; Engage</h3>
+        <ul>
+          <li>Support our humanitarian work — every gift reaches real people in shelters and poor neighborhoods</li>
+          <li>Connect Or B'Aretz with your church, congregation, or prayer group</li>
+          <li>Come visit Israel — see the work firsthand and encourage believers on the ground</li>
+          <li>Partner with us through AGAPE Europe or Campus für Christus</li>
+          <li>Share this testimony with your community</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13. CLOSE -->
+  <div class="slide cta">
+    <div class="heb">אוֹר בָּאָרֶץ</div>
+    <h2>There is still light in the shelters</h2>
+    <div class="bar"></div>
+    <p>
+      "Israel is wounded, but not abandoned. There is still prayer in the night. Still mercy on the roads. Still faith in weary hearts. Still the name of Yeshua being spoken, sung, questioned, and discovered. The war is not the end of the story. God is still writing."
+    </p>
+    <div class="chips">
+      <span class="chip">🙏 Pray</span>
+      <span class="chip">💛 Give</span>
+      <span class="chip">✉️ Connect</span>
+      <span class="chip">✈️ Visit Israel</span>
+      <span class="chip">📢 Share</span>
+    </div>
+    <div class="contact">Simon Sabbah · Or B'Aretz · Haifa, Israel</div>
+  </div>
+
+</div><!-- /.deck -->
+
+<div class="nav">
+  <button id="prev" onclick="move(-1)" disabled>← Prev</button>
+  <span id="counter">1 / 13</span>
+  <button id="next" onclick="move(1)">Next →</button>
+</div>
+<div class="hint">← → arrow keys · F for fullscreen</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+  function move(dir) {
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(slides.length - 1, cur + dir));
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === slides.length - 1;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') move(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   move(-1);
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+</script>
+</body>
+</html>
