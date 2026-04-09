@@ -2,14 +2,40 @@ require('dotenv').config();
 const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const twilio = require('twilio');
+const fs = require('fs');
+const path = require('path');
 
 const app = express();
 app.use(express.urlencoded({ extended: false }));
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-// Store conversation history per user (WhatsApp number)
-const conversations = {};
+const HISTORY_FILE = path.join(__dirname, 'conversations.json');
+
+// Load conversation history from file (survives server restarts)
+function loadConversations() {
+  try {
+    if (fs.existsSync(HISTORY_FILE)) {
+      return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+    }
+  } catch (err) {
+    console.error('[Warning] Could not load history file:', err.message);
+  }
+  return {};
+}
+
+// Save conversation history to file
+function saveConversations(conversations) {
+  try {
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(conversations, null, 2));
+  } catch (err) {
+    console.error('[Warning] Could not save history file:', err.message);
+  }
+}
+
+// Load existing conversations on startup
+const conversations = loadConversations();
+console.log(`[Memory] Loaded history for ${Object.keys(conversations).length} user(s)`);
 
 const SYSTEM_PROMPT = `You are a personal AI assistant on WhatsApp. You are helpful, concise, and friendly.
 Keep your responses short and clear — this is a chat interface, not a document editor.
@@ -17,7 +43,7 @@ You remember the full conversation history with the user and can refer back to e
 If the user asks "what did we talk about?" or similar, summarize the conversation so far.
 Avoid using heavy markdown (no large headers) — plain text and short bullet points work best on WhatsApp.`;
 
-const MAX_HISTORY = 20; // Keep last 20 messages per user to control token usage
+const MAX_HISTORY = 40; // Keep last 40 messages per user
 
 app.post('/webhook', async (req, res) => {
   const incomingMsg = req.body.Body;
@@ -48,8 +74,9 @@ app.post('/webhook', async (req, res) => {
 
     const reply = response.content[0].text;
 
-    // Add Claude's reply to history
+    // Add Claude's reply to history and save to file
     conversations[from].push({ role: 'assistant', content: reply });
+    saveConversations(conversations);
 
     console.log(`[Claude] ${reply}`);
     console.log(`[Tokens] input: ${response.usage.input_tokens}, output: ${response.usage.output_tokens}`);
@@ -72,6 +99,7 @@ app.post('/reset', (req, res) => {
   const from = req.body.From;
   if (from && conversations[from]) {
     delete conversations[from];
+    saveConversations(conversations);
     console.log(`[Reset] Cleared history for ${from}`);
   }
   res.sendStatus(200);
