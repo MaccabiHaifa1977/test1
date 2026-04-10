@@ -4,6 +4,7 @@ const twilio = require('twilio');
 const fs = require('fs');
 const path = require('path');
 const { google } = require('googleapis');
+const FormData = require('form-data');
 
 const app = express();
 app.use(express.urlencoded({ extended: false }));
@@ -192,6 +193,41 @@ async function executeTool(name, input) {
   }
 }
 
+// ─── Voice Transcription (Whisper) ───────────────────────────────────────────
+
+async function transcribeAudio(audioUrl) {
+  // Download audio from Twilio (requires Basic Auth)
+  const audioResponse = await fetch(audioUrl, {
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(
+        `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`
+      ).toString('base64')
+    }
+  });
+
+  if (!audioResponse.ok) throw new Error(`Failed to download audio: ${audioResponse.status}`);
+
+  const audioBuffer = Buffer.from(await audioResponse.arrayBuffer());
+
+  // Send to OpenAI Whisper
+  const formData = new FormData();
+  formData.append('file', audioBuffer, { filename: 'audio.ogg', contentType: 'audio/ogg' });
+  formData.append('model', 'whisper-1');
+
+  const whisperResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+      ...formData.getHeaders()
+    },
+    body: formData
+  });
+
+  const data = await whisperResponse.json();
+  if (!data.text) throw new Error('Whisper returned no text: ' + JSON.stringify(data));
+  return data.text;
+}
+
 // ─── Call Claude (with agentic tool loop) ─────────────────────────────────────
 
 async function callClaude(messages) {
@@ -224,10 +260,34 @@ Keep replies short and WhatsApp-friendly. Avoid heavy markdown.`,
 const MAX_HISTORY = 40;
 
 app.post('/webhook', async (req, res) => {
-  const incomingMsg = req.body.Body || '';
   const from = req.body.From;
+  const numMedia = parseInt(req.body.NumMedia || '0');
+  const mediaType = req.body.MediaContentType0 || '';
+  let incomingMsg = req.body.Body || '';
+  let isVoice = false;
 
-  console.log(`\n[${new Date().toLocaleTimeString()}] From ${from}: ${incomingMsg}`);
+  // Handle voice messages
+  if (numMedia > 0 && mediaType.startsWith('audio/')) {
+    try {
+      console.log(`\n[${new Date().toLocaleTimeString()}] Voice message from ${from}, transcribing...`);
+      incomingMsg = await transcribeAudio(req.body.MediaUrl0);
+      isVoice = true;
+      console.log(`[Transcribed] ${incomingMsg}`);
+    } catch (err) {
+      console.error('[Whisper Error]', err.message);
+      const twiml = new twilio.twiml.MessagingResponse();
+      twiml.message('Sorry, I could not transcribe your voice message. Please try again.');
+      return res.type('text/xml').send(twiml.toString());
+    }
+  }
+
+  if (!incomingMsg) {
+    const twiml = new twilio.twiml.MessagingResponse();
+    twiml.message('I received your message but could not read it. Please send text or a voice note.');
+    return res.type('text/xml').send(twiml.toString());
+  }
+
+  console.log(`\n[${new Date().toLocaleTimeString()}] From ${from}${isVoice ? ' (voice)' : ''}: ${incomingMsg}`);
 
   if (!conversations[from]) conversations[from] = [];
   conversations[from].push({ role: 'user', content: incomingMsg });
